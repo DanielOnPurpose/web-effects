@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: spiral gallery</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#B0306A;--brand-text:#9A2459}
+
+/* EFFECT CSS START: spiral-gallery */
+@property --sg-k{syntax:"<number>";inherits:true;initial-value:1}
+.sg{
+  --sg-n:12;               /* how many photos */
+  --sg-step:47deg;         /* turn between one photo and the next */
+  --sg-size:15vw;          /* photo size on a phone */
+  --sg-rx0:39vw; --sg-rxg:9vw;    /* side to side: where the spiral starts, and how far it grows */
+  --sg-ry0:29vh; --sg-ryg:12vh;   /* up and down: the same two numbers */
+  --sg-spin:0deg;          /* the script turns this as you scroll */
+  --sg-k:1;                /* 0 to 1, the opening move */
+  --sg-bg:#FFF5F8;         /* the section color. The soft patch behind the words uses it too. */
+  position:relative;display:grid;place-items:center;overflow:hidden;
+  min-height:100vh;padding:24px 20px;background:var(--sg-bg);
+}
+.sg-spiral{position:absolute;inset:0;margin:0;padding:0;list-style:none;pointer-events:none}
+.sg-spiral li{
+  --a:calc(var(--i) * var(--sg-step) + var(--sg-spin));
+  --t:calc(var(--i) / (var(--sg-n) - 1));
+  position:absolute;left:50%;top:50%;
+  width:var(--sg-size);height:var(--sg-size);
+  margin:calc(var(--sg-size) / -2) 0 0 calc(var(--sg-size) / -2);
+  translate:
+    calc(cos(var(--a)) * (var(--sg-rx0) + var(--t) * var(--sg-rxg)) * var(--sg-k))
+    calc(sin(var(--a)) * (var(--sg-ry0) + var(--t) * var(--sg-ryg)) * var(--sg-k));
+  scale:calc((.74 + var(--t) * .5) * var(--sg-k));
+  opacity:var(--sg-k);
+}
+/* Each photo knows its place in the spiral. Fourteen is the most. */
+.sg-spiral li:nth-child(1){--i:0} .sg-spiral li:nth-child(2){--i:1} .sg-spiral li:nth-child(3){--i:2} .sg-spiral li:nth-child(4){--i:3} .sg-spiral li:nth-child(5){--i:4}
+.sg-spiral li:nth-child(6){--i:5} .sg-spiral li:nth-child(7){--i:6} .sg-spiral li:nth-child(8){--i:7} .sg-spiral li:nth-child(9){--i:8} .sg-spiral li:nth-child(10){--i:9}
+.sg-spiral li:nth-child(11){--i:10} .sg-spiral li:nth-child(12){--i:11} .sg-spiral li:nth-child(13){--i:12} .sg-spiral li:nth-child(14){--i:13}
+.sg-spiral img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 6px 18px rgba(15,14,12,.18)}
+.sg-copy{position:relative;z-index:1;max-width:min(62vw,30rem);text-align:center}
+/* A soft patch of the section color, so a photo that turns past the words never makes them hard to read. */
+.sg-copy::before{content:"";position:absolute;inset:-14px;z-index:-1;border-radius:32px;background:var(--sg-bg);filter:blur(12px);opacity:.92}
+.sg-copy h1{font-size:clamp(1.7rem,7.4vw,3.4rem)}
+@supports (height:1svh){
+  .sg{min-height:100svh;--sg-ry0:29svh;--sg-ryg:12svh}
+}
+@media (min-width:760px){
+  .sg{--sg-size:clamp(72px,7.5vw,112px);--sg-rx0:27vw;--sg-rxg:13vw;--sg-ry0:30vh;--sg-ryg:11vh}
+}
+@media (prefers-reduced-motion:no-preference){
+  .sg-spiral{animation:sg-open 1.2s cubic-bezier(.23,1,.32,1) both}
+}
+@keyframes sg-open{from{--sg-k:0}}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Spiral gallery</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main>
+
+  <!-- EFFECT HTML START: spiral-gallery -->
+  <section class="sg" aria-labelledby="sg-title">
+    <div class="sg-copy">
+      <p class="kicker">Demo Flower Shop</p>
+      <h1 id="sg-title">Fresh flowers, made today.</h1>
+      <p>Bouquets for birthdays, quinceañeras and just because.</p>
+      <a class="btn" href="tel:+15555550101">Call (555) 555-0101</a>
+    </div>
+    <ul class="sg-spiral" role="list">
+      <li><img src="images/bloom-01.svg" alt="Pink flower." width="300" height="300"></li>
+      <li><img src="images/bloom-02.svg" alt="Yellow sunflower." width="300" height="300"></li>
+      <li><img src="images/bloom-03.svg" alt="White daisy." width="300" height="300"></li>
+      <li><img src="images/bloom-04.svg" alt="Purple flower." width="300" height="300"></li>
+      <li><img src="images/bloom-05.svg" alt="Blue flower." width="300" height="300"></li>
+      <li><img src="images/bloom-06.svg" alt="Orange flower." width="300" height="300"></li>
+      <li><img src="images/bloom-07.svg" alt="Green flower." width="300" height="300"></li>
+      <li><img src="images/bloom-08.svg" alt="Magenta flower." width="300" height="300"></li>
+      <li><img src="images/bloom-09.svg" alt="Teal flower." width="300" height="300"></li>
+      <li><img src="images/bloom-10.svg" alt="Red flower." width="300" height="300"></li>
+      <li><img src="images/bloom-11.svg" alt="Violet flower." width="300" height="300"></li>
+      <li><img src="images/bloom-12.svg" alt="Golden sunflower." width="300" height="300"></li>
+    </ul>
+  </section>
+  <!-- EFFECT HTML END -->
+
+  <div class="demo-wrap">
+    <div class="demo-note">
+      <p><b>What to check.</b> The photos open out from the middle one time. They turn as you scroll, and on a laptop they lean toward the mouse. Nothing covers the headline or the button. With motion turned off on the device, the photos sit still.</p>
+    </div>
+    <div class="demo-filler">
+      <h2>The rest of the page</h2>
+      <p>On a real site the gallery, prices, hours and address go here.</p>
+      <p style="height:70vh"></p>
+    </div>
+  </div>
+</main>
+
+<script>
+// EFFECT JS START: spiral-gallery
+(function () {
+  var sg = document.querySelector(".sg");
+  if (!sg) { return; }
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var fromScroll = 0, fromMouse = 0, shown = 0, frame = 0;
+
+  function draw() {
+    frame = 0;
+    var target = fromScroll + fromMouse;
+    shown += (target - shown) * 0.14;
+    sg.style.setProperty("--sg-spin", shown.toFixed(2) + "deg");
+    if (Math.abs(target - shown) > 0.05) { frame = window.requestAnimationFrame(draw); }
+  }
+  function ask() {
+    if (calm.matches) { return; }
+    if (!frame) { frame = window.requestAnimationFrame(draw); }
+  }
+
+  window.addEventListener("scroll", function () {
+    fromScroll = -sg.getBoundingClientRect().top * 0.16;   // turns as the section scrolls by
+    ask();
+  }, { passive: true });
+
+  sg.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") { return; }              // a finger scrolls instead
+    var box = sg.getBoundingClientRect();
+    fromMouse = ((e.clientX - box.left) / box.width - 0.5) * 34;
+    ask();
+  });
+
+  function settle() {
+    if (calm.matches) {
+      if (frame) { window.cancelAnimationFrame(frame); frame = 0; }
+      shown = 0;
+      sg.style.setProperty("--sg-spin", "0deg");
+    }
+  }
+  settle();
+  if (calm.addEventListener) { calm.addEventListener("change", settle); }
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

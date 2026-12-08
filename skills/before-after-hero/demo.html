@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: before and after hero</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff;--brand:#2F7D3B;--brand-text:#256B30}
+img{max-width:100%}
+h1,h2{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+.hero{display:grid;gap:24px;padding:32px 0 8px;align-items:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding:56px 0 24px}}
+
+/* EFFECT CSS START: before-after-hero */
+.ba{
+  --pos:50%;            /* where the line sits, set by the script */
+  --posn:50;            /* the same number without the percent sign */
+  position:relative;margin:0;border-radius:16px;overflow:hidden;
+  aspect-ratio:16 / 10; /* change to match your two photos */
+  background:#E6E6E6;
+  touch-action:pan-y;   /* a finger can still scroll the page up and down */
+  cursor:ew-resize;user-select:none;-webkit-user-select:none;
+}
+.ba-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ba-before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.ba-tag{position:absolute;top:12px;padding:4px 10px;border-radius:999px;background:rgba(15,14,12,.78);color:#fff;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;pointer-events:none}
+.ba-tag-before{left:12px;opacity:clamp(0,calc((var(--posn) - 14) / 10),1)}
+.ba-tag-after{right:12px;opacity:clamp(0,calc((86 - var(--posn)) / 10),1)}
+.ba-range{position:absolute;left:0;bottom:0;width:100%;height:1px;margin:0;opacity:0;pointer-events:none}
+.ba-line{position:absolute;top:0;bottom:0;left:var(--pos);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px rgba(15,14,12,.25);pointer-events:none}
+.ba-knob{position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(15,14,12,.4)}
+.ba-knob::before,.ba-knob::after{content:"";position:absolute;top:50%;width:0;height:0;margin-top:-7px;border:7px solid transparent}
+.ba-knob::before{left:7px;border-right-color:#0F0E0C}
+.ba-knob::after{right:7px;border-left-color:#0F0E0C}
+.ba-range:focus-visible + .ba-line .ba-knob{outline:3px solid #1E3FE0;outline-offset:3px}
+.ba figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;background:linear-gradient(transparent,rgba(15,14,12,.7));color:#fff;font-size:.9rem;pointer-events:none}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Before and after hero</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="kicker">Demo Lawn Care</p>
+      <h1 id="hero-title">Your yard, back in shape.</h1>
+      <p>Mowing, hedges and flower beds for homes around town. Drag the line to see one yard before and after.</p>
+      <a class="btn" href="tel:+15555550100">Call (555) 555-0100</a>
+    </div>
+
+    <!-- EFFECT HTML START: before-after-hero -->
+    <figure class="ba">
+      <img class="ba-img" src="images/yard-after.svg" width="1600" height="1000"
+           alt="The yard after the job: grass mowed in stripes, hedges trimmed, flowers by the porch.">
+      <img class="ba-img ba-before" src="images/yard-before.svg" width="1600" height="1000"
+           alt="The same yard before the job: tall patchy grass, weeds and overgrown hedges.">
+      <span class="ba-tag ba-tag-before" aria-hidden="true">Before</span>
+      <span class="ba-tag ba-tag-after" aria-hidden="true">After</span>
+      <input class="ba-range" type="range" min="0" max="100" value="50" step="2"
+             aria-label="Compare before and after. Left shows more of the after photo, right shows more of the before photo.">
+      <span class="ba-line" aria-hidden="true"><span class="ba-knob"></span></span>
+      <figcaption>Drag the line. One yard, same spot, before and after.</figcaption>
+    </figure>
+    <!-- EFFECT HTML END -->
+  </section>
+
+  <div class="demo-note">
+    <p><b>What to check.</b> Drag with a mouse. Drag with a finger on a phone. Scroll the page up and down with a finger that starts on the photo. Press Tab until the round handle has a ring, then use the left and right arrow keys.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>This block is here so the page is long enough to scroll. On a real site the services, prices, hours and address go here.</p>
+    <p style="height:60vh"></p>
+  </div>
+</main>
+
+<script>
+// EFFECT JS START: before-after-hero
+(function () {
+  document.querySelectorAll(".ba").forEach(function (ba) {
+    var range = ba.querySelector(".ba-range");
+    var dragging = false;
+
+    function set(value) {
+      var v = Math.max(0, Math.min(100, value));
+      ba.style.setProperty("--pos", v + "%");
+      ba.style.setProperty("--posn", v);
+      if (range) { range.value = Math.round(v); }
+    }
+    function fromPointer(e) {
+      var box = ba.getBoundingClientRect();
+      set((e.clientX - box.left) / box.width * 100);
+    }
+
+    // Keyboard and screen readers use the hidden slider.
+    if (range) {
+      range.addEventListener("input", function () { set(Number(range.value)); });
+    }
+    // Mouse and finger use the photo itself.
+    ba.addEventListener("pointerdown", function (e) {
+      if (e.button) { return; }
+      dragging = true;
+      if (ba.setPointerCapture) { ba.setPointerCapture(e.pointerId); }
+      fromPointer(e);
+    });
+    ba.addEventListener("pointermove", function (e) { if (dragging) { fromPointer(e); } });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
+      ba.addEventListener(type, function () { dragging = false; });
+    });
+
+    set(range ? Number(range.value) : 50);
+  });
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

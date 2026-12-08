@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: 3D parallax</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#0B6E66;--brand-text:#095750}
+.hero{display:grid;gap:24px;padding:32px 0 8px;align-items:center}
+.hero .px{max-width:440px;width:100%;justify-self:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:48px;padding:56px 0 24px}}
+
+/* EFFECT CSS START: parallax-3d */
+.px{
+  --px-x:0; --px-y:0;          /* -1 to 1. The script sets them from the mouse and the scroll. */
+  --px-tilt:5deg;              /* how far the whole photo leans */
+  --px-back:1.6%;              /* how far the back layer slides */
+  --px-front:2.4%;             /* how far the front layer slides */
+  position:relative;margin:0;border-radius:16px;overflow:hidden;
+  aspect-ratio:4 / 5;          /* change to match your photo */
+  background:#E6E6E6;
+  transform:perspective(900px) rotateY(calc(var(--px-x) * var(--px-tilt))) rotateX(calc(var(--px-y) * var(--px-tilt) * -.8));
+}
+/* Back layer: the place, with nobody in it. */
+.px-back{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  transform:scale(1.08) translate(calc(var(--px-x) * var(--px-back) * -1),calc(var(--px-y) * var(--px-back) * -1));
+}
+/* Front layer: the person or the product, cut out, with a clear background. */
+.px-front{
+  position:absolute;inset:0;pointer-events:none;
+  background:url("images/owner-cutout.svg") center / cover no-repeat;
+  transform:scale(1.08) translate(calc(var(--px-x) * var(--px-front)),calc(var(--px-y) * var(--px-front)));
+}
+@media (prefers-reduced-motion:reduce){
+  .px,.px-back,.px-front{transform:none}
+}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>3D parallax</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="kicker">Demo Mercado</p>
+      <h1 id="hero-title">Come say hi to Rosa.</h1>
+      <p>Move the mouse over the photo, or scroll. The person and the room move at different speeds, so a flat photo feels deep.</p>
+      <a class="btn" href="tel:+15555550103">Call (555) 555-0103</a>
+    </div>
+
+    <!-- EFFECT HTML START: parallax-3d -->
+    <figure class="px">
+      <img class="px-back" src="images/owner-room.svg" width="1200" height="1500"
+           alt="The owner smiling in her shop, with jars and plants on the shelves behind her.">
+      <div class="px-front" aria-hidden="true"></div>
+    </figure>
+    <!-- EFFECT HTML END -->
+  </section>
+
+  <div class="demo-note">
+    <p><b>What to check.</b> On a laptop, move the mouse from corner to corner of the photo. The person slides one way and the shelves slide the other. On a phone, scroll the photo up and down the screen. The two layers shift a little as it passes. With motion turned off on the device, the photo sits flat and still.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>On a real site the story, hours and address go here.</p>
+    <p style="height:70vh"></p>
+  </div>
+</main>
+
+<script>
+// EFFECT JS START: parallax-3d
+(function () {
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  document.querySelectorAll(".px").forEach(function (px) {
+    var mouseX = 0, mouseY = 0, scrollY = 0, x = 0, y = 0, frame = 0;
+
+    function draw() {
+      frame = 0;
+      var goalX = mouseX, goalY = mouseY * 0.6 + scrollY * 0.7;
+      x += (goalX - x) * 0.1;
+      y += (goalY - y) * 0.1;
+      px.style.setProperty("--px-x", x.toFixed(3));
+      px.style.setProperty("--px-y", y.toFixed(3));
+      if (Math.abs(goalX - x) + Math.abs(goalY - y) > 0.002) { frame = window.requestAnimationFrame(draw); }
+    }
+    function ask() {
+      if (calm.matches) { return; }
+      if (!frame) { frame = window.requestAnimationFrame(draw); }
+    }
+    // Scroll works on every device. It is the only thing a phone has.
+    function fromScroll() {
+      var box = px.getBoundingClientRect();
+      var middle = box.top + box.height / 2;
+      scrollY = Math.max(-1, Math.min(1, (middle - window.innerHeight / 2) / (window.innerHeight / 2)));
+      ask();
+    }
+
+    px.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") { return; }
+      var box = px.getBoundingClientRect();
+      mouseX = ((e.clientX - box.left) / box.width - 0.5) * 2;
+      mouseY = ((e.clientY - box.top) / box.height - 0.5) * 2;
+      ask();
+    });
+    px.addEventListener("pointerleave", function () { mouseX = 0; mouseY = 0; ask(); });
+    window.addEventListener("scroll", fromScroll, { passive: true });
+    window.addEventListener("resize", fromScroll);
+    fromScroll();
+  });
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

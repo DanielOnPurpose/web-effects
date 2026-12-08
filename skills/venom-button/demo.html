@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: venom button</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#0F0E0C;--brand-text:#8A3622;background:#D8F25A}
+.stage{min-height:70vh;display:grid;place-items:center;text-align:center;padding:48px 20px}
+.stage h1{max-width:12em;margin-left:auto;margin-right:auto}
+.stage p{max-width:30em;margin-left:auto;margin-right:auto}
+.demo-note{background:#fff}
+
+/* EFFECT CSS START: venom-button */
+.venom{
+  --venom-color:#0F0E0C;       /* the button and the goo */
+  --venom-text:#FFFFFF;        /* the words on the button */
+  --venom-room:170px;          /* how far the goo may reach past the button */
+  position:relative;display:inline-block;
+}
+.venom-goo{position:absolute;inset:calc(var(--venom-room) * -1);filter:url(#venom-goo);pointer-events:none}
+.venom-body{position:absolute;inset:var(--venom-room);border-radius:999px;background:var(--venom-color);transition:transform .18s cubic-bezier(.23,1,.32,1)}
+.venom-blob{
+  position:absolute;left:50%;top:50%;border-radius:50%;background:var(--venom-color);
+  width:var(--s,30px);height:var(--s,30px);margin:calc(var(--s,30px) / -2) 0 0 calc(var(--s,30px) / -2);
+  transform:translate(var(--x,0px),var(--y,0px));
+}
+.venom-blob:nth-child(2){--s:42px}
+.venom-blob:nth-child(3){--s:36px}
+.venom-blob:nth-child(4){--s:30px}
+.venom-blob:nth-child(5){--s:25px}
+.venom-blob:nth-child(6){--s:21px}
+.venom-btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:56px;padding:0 32px;border:0;border-radius:999px;
+  background:var(--venom-color);color:var(--venom-text);
+  font:inherit;font-weight:800;font-size:1.15rem;text-decoration:none;cursor:pointer;
+}
+.venom-btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:4px}
+/* A press squishes the button. This is what a phone gets, since a phone has no pointer to chase. */
+.venom:active .venom-body{transform:scale(1.07,.9)}
+.venom-defs{position:absolute;width:0;height:0;overflow:hidden}
+/* Phones and narrow windows: no room is kept for the goo, so the page can never scroll sideways. */
+@media (hover:none),(max-width:720px){
+  .venom{--venom-room:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .venom-body{transition:none}
+  .venom:active .venom-body{transform:none}
+}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Venom button</b> demo</span><span>Made-up business and phone number.</span></div>
+<main>
+  <section class="stage" aria-labelledby="v-title">
+    <div>
+      <p class="kicker">Demo Raspas</p>
+      <h1 id="v-title">Mangonada season is here.</h1>
+      <p>Move the mouse near the button. The goo reaches for it.</p>
+
+      <!-- EFFECT HTML START: venom-button -->
+      <span class="venom">
+        <span class="venom-goo" aria-hidden="true">
+          <span class="venom-body"></span>
+          <span class="venom-blob"></span>
+          <span class="venom-blob"></span>
+          <span class="venom-blob"></span>
+          <span class="venom-blob"></span>
+          <span class="venom-blob"></span>
+        </span>
+        <a class="venom-btn" href="tel:+15555550102">Call (555) 555-0102</a>
+      </span>
+      <svg class="venom-defs" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="venom-goo" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"/>
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11"/>
+          </filter>
+        </defs>
+      </svg>
+      <!-- EFFECT HTML END -->
+    </div>
+  </section>
+
+  <div class="demo-wrap">
+    <div class="demo-note">
+      <p><b>What to check.</b> On a laptop, circle the button with the mouse, close and far. The goo stretches toward the pointer and lets go when the pointer is far away. Click the button. On a phone, press it. It squishes, and it still works as a normal button. With a keyboard, press Tab. The button gets a ring.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+// EFFECT JS START: venom-button
+(function () {
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var REACH = 150;     // how close the pointer must be, in pixels from the button's edge
+  var STRETCH = 115;   // how far the tip of the goo can go
+  var SPRING = 0.16;   // higher is snappier
+  var DRAG = 0.74;     // lower settles faster
+
+  document.querySelectorAll(".venom").forEach(function (venom) {
+    var blobs = Array.prototype.slice.call(venom.querySelectorAll(".venom-blob"));
+    if (!blobs.length) { return; }
+    var points = blobs.map(function () { return { x: 0, y: 0, vx: 0, vy: 0 }; });
+    var root = { x: 0, y: 0 }, tip = { x: 0, y: 0 }, pulling = false, frame = 0, stretch = STRETCH;
+
+    // The goo can only go as far as the room the stylesheet keeps for it.
+    function measure() {
+      var room = parseFloat(window.getComputedStyle(venom).getPropertyValue("--venom-room")) || 0;
+      stretch = Math.max(0, Math.min(STRETCH, room - 45));
+    }
+    measure();
+    window.addEventListener("resize", measure);
+
+    function draw() {
+      frame = 0;
+      var busy = false;
+      for (var i = 0; i < points.length; i++) {
+        var p = points[i];
+        var t = (i + 1) / points.length;                  // 0 is at the button, 1 is at the tip
+        var gx = pulling ? root.x + (tip.x - root.x) * t : 0;
+        var gy = pulling ? root.y + (tip.y - root.y) * t : 0;
+        var pull = SPRING * (1 - i * 0.08);               // the far blobs lag a little
+        p.vx = (p.vx + (gx - p.x) * pull) * DRAG;
+        p.vy = (p.vy + (gy - p.y) * pull) * DRAG;
+        p.x += p.vx; p.y += p.vy;
+        blobs[i].style.setProperty("--x", p.x.toFixed(1) + "px");
+        blobs[i].style.setProperty("--y", p.y.toFixed(1) + "px");
+        if (Math.abs(p.vx) + Math.abs(p.vy) > 0.05 || Math.abs(gx - p.x) + Math.abs(gy - p.y) > 0.3) { busy = true; }
+      }
+      if (busy) { frame = window.requestAnimationFrame(draw); }
+    }
+    function ask() { if (!frame) { frame = window.requestAnimationFrame(draw); } }
+
+    window.addEventListener("pointermove", function (e) {
+      if (calm.matches || e.pointerType !== "mouse" || stretch < 10) { return; }
+      var box = venom.getBoundingClientRect();
+      var hx = box.width / 2, hy = box.height / 2;
+      var px = e.clientX - (box.left + hx), py = e.clientY - (box.top + hy);
+      var nx = Math.max(-hx, Math.min(hx, px)), ny = Math.max(-hy, Math.min(hy, py));   // nearest spot on the button
+      var dx = px - nx, dy = py - ny, far = Math.sqrt(dx * dx + dy * dy);
+      var was = pulling;
+      pulling = far > 0 && far < REACH;
+      if (pulling) {
+        var k = Math.min(far, stretch) / far;
+        root.x = nx * 0.8; root.y = ny * 0.8;
+        tip.x = nx + dx * k; tip.y = ny + dy * k;
+      }
+      if (pulling || was) { ask(); }
+    }, { passive: true });
+  });
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

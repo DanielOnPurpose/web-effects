@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: dither explosion</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#B0306A;--brand-text:#9A2459}
+.hero{display:grid;gap:24px;padding:32px 0 8px;align-items:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding:56px 0 24px}}
+
+/* EFFECT CSS START: dither-explosion */
+.dx{
+  --dx-dot:#FFE9A8;            /* the little squares */
+  --dx-bg:#0B1020;             /* behind them */
+  --dx-shape:3 / 2;            /* the script sets this from the data file */
+  position:relative;margin:0;border-radius:16px;overflow:hidden;
+  aspect-ratio:var(--dx-shape);
+  background:var(--dx-bg);
+  touch-action:pan-y;          /* a finger can still scroll the page up and down */
+}
+.dx-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dx-canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+/* The script adds .dx-live once the squares are ready. Until then, and with no script, the real photo shows. */
+.dx-live .dx-photo{opacity:0}
+.dx-live .dx-canvas{display:block}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Dither explosion</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="kicker">Demo Flower Shop</p>
+      <h1 id="hero-title">Sunflowers are in.</h1>
+      <p>The picture is made of tiny squares. Point at it or tap it, and the squares burst away and fall back into place.</p>
+      <a class="btn" href="tel:+15555550101">Call (555) 555-0101</a>
+    </div>
+
+    <!-- EFFECT HTML START: dither-explosion -->
+    <figure class="dx">
+      <img class="dx-photo" src="images/sunflower.svg" width="1200" height="800"
+           alt="One big sunflower against a dark evening sky.">
+      <canvas class="dx-canvas" aria-hidden="true"></canvas>
+    </figure>
+    <!-- EFFECT HTML END -->
+  </section>
+
+  <div class="demo-note">
+    <p><b>What to check.</b> On a laptop, bring the mouse onto the flower. The squares burst out from the pointer, then settle back. On a phone, tap the flower, and check that a finger can still scroll the page. With motion turned off on the device, the squares sit still. With the data file missing, the real photo shows.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>On a real site the bouquets, prices, hours and address go here.</p>
+    <p style="height:50vh"></p>
+  </div>
+</main>
+
+<!-- EFFECT DATA: the file from the dot maker. Load it before the effect's script. -->
+<script src="dither-data.js"></script>
+<script>
+// EFFECT JS START: dither-explosion
+(function () {
+  var NAME = "dither";          // the data file fills window.FX_DATA.dither
+  var LOOK = {
+    reach: 120,                 // how wide one burst is, in pixels
+    blast: 17,                  // how hard a burst throws the squares
+    push: 3.2,                  // how hard the pointer keeps pushing while it is there
+    spring: 0.034,              // how fast a square goes home. Higher is snappier.
+    drag: 0.87                  // lower settles sooner
+  };
+  // The classic 4 by 4 dither pattern. It decides which squares are on.
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+  var root = document.querySelector(".dx");
+  var data = window.FX_DATA && window.FX_DATA[NAME];
+  if (!root || !data || !data.frames || !data.frames.length) { return; }   // no data: the real photo stays
+  var canvas = root.querySelector(".dx-canvas");
+  var pen = canvas.getContext && canvas.getContext("2d");
+  if (!pen) { return; }
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var dots = [], W = 1, H = 1, cell = 1, scale = 1, frame = 0, color = "#fff", lastBurst = 0;
+  var pointer = { x: 0, y: 0, on: false };
+
+  function make() {
+    var cells = data.frames[0];
+    dots = [];
+    for (var r = 0; r < data.rows; r++) {
+      for (var c = 0; c < data.cols; c++) {
+        var v = parseInt(cells.charAt(r * data.cols + c), 36) / 35;
+        if (!(v > (BAYER[(r % 4) * 4 + (c % 4)] + 0.5) / 16)) { continue; }
+        dots.push({ hx: (c + 0.5) / data.cols, hy: (r + 0.5) / data.rows, x: 0, y: 0, vx: 0, vy: 0 });
+      }
+    }
+  }
+  function fit() {
+    var box = root.getBoundingClientRect();
+    scale = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, Math.round(box.width * scale));
+    H = Math.max(1, Math.round(box.height * scale));
+    canvas.width = W; canvas.height = H;
+    cell = W / data.cols;
+    color = window.getComputedStyle(root).getPropertyValue("--dx-dot").trim() || "#fff";
+    for (var i = 0; i < dots.length; i++) { dots[i].x = dots[i].hx * W; dots[i].y = dots[i].hy * H; dots[i].vx = 0; dots[i].vy = 0; }
+    paint();
+  }
+  function paint() {
+    var side = Math.max(1, cell * 0.82), half = side / 2;
+    pen.clearRect(0, 0, W, H);
+    pen.fillStyle = color;
+    pen.beginPath();
+    for (var i = 0; i < dots.length; i++) { pen.rect(dots[i].x - half, dots[i].y - half, side, side); }
+    pen.fill();
+  }
+  function step() {
+    frame = 0;
+    var busy = false, reach = LOOK.reach * 0.6 * scale, reach2 = reach * reach;
+    for (var i = 0; i < dots.length; i++) {
+      var d = dots[i], homeX = d.hx * W, homeY = d.hy * H;
+      var ax = (homeX - d.x) * LOOK.spring, ay = (homeY - d.y) * LOOK.spring;
+      if (pointer.on) {
+        var dx = d.x - pointer.x, dy = d.y - pointer.y, q = dx * dx + dy * dy;
+        if (q < reach2) {
+          var far = Math.sqrt(q) || 1, force = (1 - far / reach) * LOOK.push * scale;
+          ax += dx / far * force; ay += dy / far * force;
+        }
+      }
+      d.vx = (d.vx + ax) * LOOK.drag; d.vy = (d.vy + ay) * LOOK.drag;
+      d.x += d.vx; d.y += d.vy;
+      if (!busy && (Math.abs(d.vx) + Math.abs(d.vy) > 0.08 || Math.abs(homeX - d.x) + Math.abs(homeY - d.y) > 0.6)) { busy = true; }
+    }
+    paint();
+    if (busy || pointer.on) { frame = window.requestAnimationFrame(step); }
+  }
+  function ask() { if (!frame) { frame = window.requestAnimationFrame(step); } }
+  // One burst: every square near the spot is thrown away from it.
+  function burst() {
+    var reach = LOOK.reach * scale, reach2 = reach * reach;
+    for (var i = 0; i < dots.length; i++) {
+      var d = dots[i], dx = d.x - pointer.x, dy = d.y - pointer.y, q = dx * dx + dy * dy;
+      if (q > reach2) { continue; }
+      var far = Math.sqrt(q) || 1, kick = (1 - far / reach) * LOOK.blast * scale * (0.6 + Math.random() * 0.8);
+      d.vx += dx / far * kick + (Math.random() - 0.5) * 2 * scale;
+      d.vy += dy / far * kick + (Math.random() - 0.5) * 2 * scale;
+    }
+    lastBurst = Date.now();
+    ask();
+  }
+  function aim(e) {
+    var box = canvas.getBoundingClientRect();
+    pointer.x = (e.clientX - box.left) * scale;
+    pointer.y = (e.clientY - box.top) * scale;
+  }
+
+  root.style.setProperty("--dx-shape", data.cols + " / " + data.rows);
+  make();
+  fit();
+  root.classList.add("dx-live");
+  window.addEventListener("resize", fit);
+
+  if (calm.matches) { return; }             // less motion: the squares are drawn once and sit still
+
+  // A mouse bursts when it comes in, keeps pushing while it moves, and can burst again after a short rest.
+  canvas.addEventListener("pointerenter", function (e) {
+    if (e.pointerType !== "mouse") { return; }
+    aim(e); pointer.on = true; burst();
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") { return; }
+    aim(e); pointer.on = true;
+    if (Date.now() - lastBurst > 900 && Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 24) { burst(); }
+    ask();
+  });
+  canvas.addEventListener("pointerleave", function () { pointer.on = false; ask(); });
+  // A click or a tap is one burst.
+  canvas.addEventListener("pointerdown", function (e) { aim(e); burst(); });
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

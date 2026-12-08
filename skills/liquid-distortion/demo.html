@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: liquid distortion</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#2F7D3B;--brand-text:#256B30}
+.hero{display:grid;gap:24px;padding:32px 0 8px;align-items:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding:56px 0 24px}}
+
+/* EFFECT CSS START: liquid-distortion */
+.liq{
+  --liq-x:50%; --liq-y:50%;    /* where the wet spot is. The script moves it. */
+  --liq-r:0px;                 /* how big the wet spot is. 0 means the photo is still. */
+  position:relative;margin:0;border-radius:16px;overflow:hidden;
+  aspect-ratio:16 / 10;        /* change to match your photo */
+  background:#E6E6E6;
+  touch-action:pan-y;
+}
+.liq-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+/* A second copy of the same photo. It is the one that bends, and only the wet spot of it shows. */
+.liq-wet{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:url("images/yard-after.svg");   /* the same photo as the img */
+  background-size:cover;background-position:center;
+  filter:url(#liq-warp);
+  -webkit-mask-image:radial-gradient(circle var(--liq-r) at var(--liq-x) var(--liq-y),#000 30%,transparent 100%);
+          mask-image:radial-gradient(circle var(--liq-r) at var(--liq-x) var(--liq-y),#000 30%,transparent 100%);
+}
+.liq-defs{position:absolute;width:0;height:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){ .liq-wet{display:none} }
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Liquid distortion</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="kicker">Demo Lawn Care</p>
+      <h1 id="hero-title">Lawns that look this good.</h1>
+      <p>Move the mouse over the photo, or tap it. The photo ripples like water where you touch it.</p>
+      <a class="btn" href="tel:+15555550100">Call (555) 555-0100</a>
+    </div>
+
+    <!-- EFFECT HTML START: liquid-distortion -->
+    <figure class="liq">
+      <img class="liq-img" src="images/yard-after.svg" width="1600" height="1000"
+           alt="A house with a striped green lawn, trimmed hedges and flowers by the porch.">
+      <div class="liq-wet" aria-hidden="true"></div>
+    </figure>
+    <svg class="liq-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="liq-warp" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.011 0.017" numOctaves="2" seed="7" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+    </svg>
+    <!-- EFFECT HTML END -->
+  </section>
+
+  <div class="demo-note">
+    <p><b>What to check.</b> On a laptop, sweep the mouse across the photo fast, then slow. Fast makes a bigger ripple. Take the mouse off and the photo goes still. On a phone, tap the photo for one ripple, and check that a finger can still scroll the page. With motion turned off on the device, the photo never moves.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>On a real site the services, prices, hours and address go here.</p>
+    <p style="height:50vh"></p>
+  </div>
+</main>
+
+<script>
+// EFFECT JS START: liquid-distortion
+(function () {
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var warp = document.querySelector("#liq-warp feDisplacementMap");
+  var noise = document.querySelector("#liq-warp feTurbulence");
+  if (!warp || !noise) { return; }
+  var SPOT = 160;      // size of the wet spot, in pixels
+  var REST = 26;       // how much the photo bends when the pointer is still
+  var MOST = 95;       // the most it ever bends
+  var WAVE = [0.011, 0.017];   // how tight the ripples are, side to side and up and down
+
+  document.querySelectorAll(".liq").forEach(function (liq) {
+    var size = 0, sizeGoal = 0, bend = 0, bendGoal = 0, frame = 0, lastX = 0, lastY = 0, timer = 0;
+
+    function draw() {
+      frame = 0;
+      size += (sizeGoal - size) * 0.16;
+      bend += (bendGoal - bend) * 0.2;
+      bendGoal += ((sizeGoal ? REST : 0) - bendGoal) * 0.08;      // a fast move fades back to the resting bend
+      liq.style.setProperty("--liq-r", size.toFixed(1) + "px");
+      warp.setAttribute("scale", bend.toFixed(1));
+      // While the spot is wet the ripples drift a little, so it reads as water and not as a bent photo.
+      var drift = Math.sin(Date.now() / 520) * 0.0022;
+      noise.setAttribute("baseFrequency", (WAVE[0] + drift).toFixed(4) + " " + (WAVE[1] - drift).toFixed(4));
+      if (sizeGoal > 0 || size > 0.5) {
+        frame = window.requestAnimationFrame(draw);
+      } else {
+        size = 0; bend = 0; bendGoal = 0;
+        liq.style.setProperty("--liq-r", "0px");
+        warp.setAttribute("scale", "0");
+      }
+    }
+    function ask() { if (!frame) { frame = window.requestAnimationFrame(draw); } }
+    function place(e) {
+      var box = liq.getBoundingClientRect();
+      liq.style.setProperty("--liq-x", (e.clientX - box.left).toFixed(1) + "px");
+      liq.style.setProperty("--liq-y", (e.clientY - box.top).toFixed(1) + "px");
+    }
+
+    // A mouse: the wet spot follows the pointer. Faster moves bend the photo more.
+    liq.addEventListener("pointermove", function (e) {
+      if (calm.matches || e.pointerType !== "mouse") { return; }
+      var speed = Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
+      lastX = e.clientX; lastY = e.clientY;
+      place(e);
+      sizeGoal = SPOT;
+      bendGoal = Math.min(MOST, Math.max(bendGoal, REST + speed * 1.6));
+      ask();
+    });
+    liq.addEventListener("pointerleave", function () { sizeGoal = 0; ask(); });
+
+    // A finger: one ripple where it taps, then the photo goes still.
+    liq.addEventListener("pointerdown", function (e) {
+      if (calm.matches || e.pointerType === "mouse") { return; }
+      place(e);
+      sizeGoal = SPOT * 1.2;
+      bendGoal = MOST;
+      ask();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () { sizeGoal = 0; ask(); }, 650);
+    });
+  });
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot maker: turn a photo into dots</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.5;color:#0F0E0C;background:#EFE9D9}
+main{max-width:860px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;margin:0 0 .3em;color:#0F0E0C}
+h2{font-size:1.25rem;margin:0 0 10px;color:#0F0E0C}
+p{margin:0 0 1em}
+.step{background:#fff;border:1px solid #E6DEC8;border-radius:16px;padding:18px;margin-top:16px}
+.step-n{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:8px;border-radius:50%;background:#1E3FE0;color:#fff;font-weight:800;font-size:.95rem}
+.kinds{display:grid;gap:10px;margin:0;padding:0;border:0}
+.kinds label{display:block;padding:12px 14px;border:2px solid #E6DEC8;border-radius:12px;cursor:pointer;background:#fff}
+.kinds label:has(input:checked){border-color:#1E3FE0;background:#EFE9D9}
+.kinds span{display:block;color:#46505F;font-size:.95rem}
+.kinds input{margin-right:8px}
+@media (min-width:700px){.kinds{grid-template-columns:repeat(3,1fr)}}
+input[type=file]{font:inherit;max-width:100%}
+.knobs{display:grid;gap:12px}
+.knobs label{display:grid;gap:4px;font-weight:600}
+.knobs input[type=range]{width:100%}
+.knobs .check{display:flex;align-items:center;gap:8px}
+@media (min-width:700px){.knobs{grid-template-columns:1fr 1fr}}
+.view{margin-top:12px;border-radius:12px;overflow:hidden;background:#0F0E0C;min-height:120px;display:grid;place-items:center}
+.view canvas{display:block;width:100%;height:auto}
+.view pre{margin:0;padding:10px;color:#EFE9D9;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;line-height:1.2;font-size:8px;overflow:hidden;white-space:pre}
+.view .empty{color:#EFE9D9;padding:28px 16px;text-align:center}
+button{font:inherit;font-weight:800;min-height:50px;padding:0 22px;border-radius:10px;border:0;background:#1E3FE0;color:#fff;cursor:pointer}
+button[disabled]{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+.small{color:#46505F;font-size:.95rem}
+#status{font-weight:700;color:#1E3FE0}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Dot maker</h1>
+  <p>This page turns a photo, or a short video, into a small data file. Three effects need that file: the particle portrait, the dither explosion and the ASCII animation.</p>
+  <p class="small">Your photo stays on this computer. This page does not send anything anywhere.</p>
+
+  <section class="step">
+    <h2><span class="step-n">1</span>What is it for?</h2>
+    <fieldset class="kinds">
+      <label><input type="radio" name="kind" value="portrait" checked><b>Particle portrait</b><span>A photo made of round dots.</span></label>
+      <label><input type="radio" name="kind" value="dither"><b>Dither explosion</b><span>A photo made of tiny squares.</span></label>
+      <label><input type="radio" name="kind" value="ascii"><b>ASCII animation</b><span>A short video made of letters.</span></label>
+    </fieldset>
+  </section>
+
+  <section class="step">
+    <h2><span class="step-n">2</span>Choose the file</h2>
+    <p class="small" id="pick-hint">Pick one photo. A clear subject on a plain background works best.</p>
+    <input type="file" id="file" accept="image/*,video/*">
+  </section>
+
+  <section class="step">
+    <h2><span class="step-n">3</span>Tune it</h2>
+    <div class="knobs">
+      <label><span>Detail: <span id="cols-out">72</span> across</span>
+        <input type="range" id="cols" min="36" max="140" step="2" value="72"></label>
+      <label><span>Contrast</span>
+        <input type="range" id="contrast" min="0.6" max="2.4" step="0.1" value="1.2"></label>
+      <label class="check"><input type="checkbox" id="invert"> Dots stand for the dark parts (use on a light background)</label>
+      <div id="video-knobs" hidden>
+        <label><span>Start at second <span id="start-out">0</span></span>
+          <input type="range" id="start" min="0" max="10" step="0.1" value="0"></label>
+        <label><span>Length: <span id="len-out">2</span> seconds</span>
+          <input type="range" id="len" min="0.5" max="4" step="0.5" value="2"></label>
+      </div>
+    </div>
+    <div class="view" id="view"><p class="empty">The preview shows up here after you choose a file.</p></div>
+    <p class="small" id="facts"></p>
+  </section>
+
+  <section class="step">
+    <h2><span class="step-n">4</span>Save the data file</h2>
+    <p>Save it, then move it into your project folder, next to <code>index.html</code>.</p>
+    <button type="button" id="save" disabled>Download the data file</button>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+
+<script>
+// CONVERT START
+// Turns one picture (an image, a video frame or a canvas) into a grid of brightness levels.
+// It returns one character for each cell, row by row. "0" is the dimmest and "z" is the brightest.
+function fxConvert(source, sourceWidth, sourceHeight, cols, rows, opts) {
+  opts = opts || {};
+  var canvas = document.createElement("canvas");
+  canvas.width = cols; canvas.height = rows;
+  var pen = canvas.getContext("2d", { willReadFrequently: true });
+  pen.fillStyle = opts.invert ? "#ffffff" : "#000000";   // what shows through any clear parts of the picture
+  pen.fillRect(0, 0, cols, rows);
+  pen.imageSmoothingEnabled = true;
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(source, 0, 0, sourceWidth, sourceHeight, 0, 0, cols, rows);
+  var px = pen.getImageData(0, 0, cols, rows).data;
+  var contrast = opts.contrast || 1, out = "";
+  for (var i = 0; i < px.length; i += 4) {
+    var light = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+    if (opts.invert) { light = 1 - light; }
+    light = (light - 0.5) * contrast + 0.5;
+    light = Math.max(0, Math.min(1, light));
+    out += Math.round(light * 35).toString(36);
+  }
+  return out;
+}
+// The text of the data file the effects read.
+function fxFileText(name, data) {
+  return "/* Made with the web effects dot maker. Do not edit by hand. Make a new one instead. */\n" +
+    "window.FX_DATA = window.FX_DATA || {};\n" +
+    "window.FX_DATA." + name + " = " + JSON.stringify(data) + ";\n";
+}
+// CONVERT END
+
+(function () {
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  var RAMP = " .:-=+*#%@";
+  var KINDS = {
+    portrait: { cols: 72, squash: 1, frames: 24, hint: "Pick one photo. A clear subject on a plain background works best." },
+    dither: { cols: 110, squash: 1, frames: 24, hint: "Pick one photo with strong light and dark. Simple shapes work best." },
+    ascii: { cols: 72, squash: 0.5, frames: 24, hint: "Pick a short video, 2 to 4 seconds of one clear movement. A photo works too, but it will not move." }
+  };
+  var el = function (id) { return document.getElementById(id); };
+  var media = null;      // { node, width, height, isVideo, length }
+  var data = null;       // { cols, rows, frames: [...] }
+  var busy = 0;
+
+  function kind() { return document.querySelector("input[name=kind]:checked").value; }
+  function opts() { return { invert: el("invert").checked, contrast: Number(el("contrast").value) }; }
+
+  function seek(video, time) {
+    return new Promise(function (done) {
+      var timer = window.setTimeout(finish, 1500);
+      function finish() { window.clearTimeout(timer); video.removeEventListener("seeked", finish); done(); }
+      video.addEventListener("seeked", finish);
+      video.currentTime = Math.min(time, Math.max(0, (video.duration || time) - 0.05));
+    });
+  }
+
+  function build() {
+    if (!media) { return Promise.resolve(); }
+    var my = ++busy, k = KINDS[kind()];
+    var cols = Number(el("cols").value);
+    var rows = Math.max(4, Math.round(cols * media.height / media.width * k.squash));
+    var o = opts(), frames = [];
+    el("status").textContent = "Working...";
+    var job;
+    if (media.isVideo && kind() === "ascii") {
+      var start = Number(el("start").value), length = Number(el("len").value), count = k.frames;
+      job = (function next(i) {
+        if (i >= count || my !== busy) { return Promise.resolve(); }
+        return seek(media.node, start + length * i / count).then(function () {
+          frames.push(fxConvert(media.node, media.width, media.height, cols, rows, o));
+          return next(i + 1);
+        });
+      })(0);
+    } else {
+      frames.push(fxConvert(media.node, media.width, media.height, cols, rows, o));
+      job = Promise.resolve();
+    }
+    return job.then(function () {
+      if (my !== busy) { return; }
+      data = { cols: cols, rows: rows, frames: frames };
+      show();
+      var text = fxFileText(kind(), data);
+      el("facts").textContent = cols + " across, " + rows + " down, " + frames.length + (frames.length === 1 ? " picture" : " pictures") +
+        ". The file will be about " + Math.max(1, Math.round(text.length / 1024)) + " KB.";
+      el("status").textContent = "";
+      el("save").disabled = false;
+    });
+  }
+
+  function show() {
+    var view = el("view"), frame = data.frames[0], c, r, v;
+    view.textContent = "";
+    if (kind() === "ascii") {
+      var pre = document.createElement("pre"), text = "";
+      for (r = 0; r < data.rows; r++) {
+        for (c = 0; c < data.cols; c++) {
+          v = parseInt(frame.charAt(r * data.cols + c), 36);
+          text += RAMP.charAt(Math.round(v / 35 * (RAMP.length - 1)));
+        }
+        text += "\n";
+      }
+      pre.textContent = text;
+      view.appendChild(pre);
+      pre.style.fontSize = Math.max(4, (view.clientWidth - 20) / (data.cols * 0.61)) + "px";
+      return;
+    }
+    var cell = 8, canvas = document.createElement("canvas");
+    canvas.width = data.cols * cell; canvas.height = data.rows * cell;
+    var pen = canvas.getContext("2d");
+    pen.fillStyle = el("invert").checked ? "#EFE9D9" : "#0F0E0C";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.fillStyle = el("invert").checked ? "#0F0E0C" : "#EFE9D9";
+    pen.beginPath();
+    for (r = 0; r < data.rows; r++) {
+      for (c = 0; c < data.cols; c++) {
+        v = parseInt(frame.charAt(r * data.cols + c), 36) / 35;
+        if (kind() === "dither") {
+          if (v > (BAYER[(r % 4) * 4 + (c % 4)] + 0.5) / 16) { pen.rect(c * cell, r * cell, cell - 1, cell - 1); }
+        } else if (v > 0.1) {
+          pen.moveTo(c * cell + cell / 2 + cell * 0.5 * v, r * cell + cell / 2);
+          pen.arc(c * cell + cell / 2, r * cell + cell / 2, cell * 0.5 * (0.25 + 0.75 * v), 0, 6.2832);
+        }
+      }
+    }
+    pen.fill();
+    view.appendChild(canvas);
+  }
+
+  // Takes the chosen file. Photos and videos are both read from this computer only.
+  function load(blob) {
+    data = null; el("save").disabled = true;
+    var url = URL.createObjectURL(blob);
+    var isVideo = /^video\//.test(blob.type);
+    return new Promise(function (done, fail) {
+      if (isVideo) {
+        var video = document.createElement("video");
+        video.muted = true; video.playsInline = true; video.preload = "auto";
+        video.onloadeddata = function () {
+          media = { node: video, width: video.videoWidth, height: video.videoHeight, isVideo: true, length: video.duration || 0 };
+          el("start").max = Math.max(0, Math.floor((media.length - 0.5) * 10) / 10);
+          done();
+        };
+        video.onerror = function () { fail(new Error("This video could not be opened.")); };
+        video.src = url;
+      } else {
+        var img = new Image();
+        img.onload = function () {
+          media = { node: img, width: img.naturalWidth || 1200, height: img.naturalHeight || 800, isVideo: false, length: 0 };
+          done();
+        };
+        img.onerror = function () { fail(new Error("This photo could not be opened.")); };
+        img.src = url;
+      }
+    }).then(function () {
+      el("video-knobs").hidden = !(media.isVideo && kind() === "ascii");
+      return build();
+    }).catch(function (err) {
+      el("status").textContent = err.message + " Try a JPG or PNG photo, or an MP4 video.";
+    });
+  }
+
+  function save() {
+    if (!data) { return; }
+    var name = kind();
+    var blob = new Blob([fxFileText(name, data)], { type: "text/javascript" });
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name + "-data.js";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    el("status").textContent = "Saved " + name + "-data.js. Look in your Downloads folder, then move it next to index.html.";
+  }
+
+  el("file").addEventListener("change", function () { if (this.files && this.files[0]) { load(this.files[0]); } });
+  document.querySelectorAll("input[name=kind]").forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      var k = KINDS[kind()];
+      el("cols").value = k.cols; el("cols-out").textContent = k.cols;
+      el("pick-hint").textContent = k.hint;
+      el("video-knobs").hidden = !(media && media.isVideo && kind() === "ascii");
+      build();
+    });
+  });
+  ["cols", "contrast", "invert", "start", "len"].forEach(function (id) {
+    el(id).addEventListener("input", function () {
+      el("cols-out").textContent = el("cols").value;
+      el("start-out").textContent = el("start").value;
+      el("len-out").textContent = el("len").value;
+      build();
+    });
+  });
+  el("save").addEventListener("click", save);
+
+  // For checking this page without the file picker.
+  window.fxMaker = { load: load, text: function () { return data ? fxFileText(kind(), data) : ""; }, data: function () { return data; } };
+})();
+</script>
+</body>
+</html>

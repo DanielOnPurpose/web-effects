@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: image accordion</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#2F7D3B;--brand-text:#256B30}
+.intro{padding:40px 0 20px}
+
+/* EFFECT CSS START: image-accordion */
+/* No JavaScript. Each panel is a radio button, so a tap, a click and the arrow keys all work. */
+.acc{
+  --acc-open:5;                 /* how much wider the open panel is than a closed one */
+  --acc-speed:.55s;
+  display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0;min-width:0;
+}
+.acc-panel{
+  position:relative;display:block;overflow:hidden;border-radius:14px;cursor:pointer;
+  height:64px;background:#0F0E0C;color:#fff;
+  transition:height var(--acc-speed) cubic-bezier(.23,1,.32,1),flex-grow var(--acc-speed) cubic-bezier(.23,1,.32,1);
+}
+.acc-panel:has(input:checked){height:300px}
+.acc-panel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.acc-panel img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  object-position:50% 85%;      /* which part of the photo stays in view. 50% 50% is the middle. */
+}
+.acc-panel::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,14,12,.15),rgba(15,14,12,.72));pointer-events:none}
+.acc-text{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;pointer-events:none}
+.acc-name{display:block;font-size:1.25rem;font-weight:800;line-height:1.2;white-space:nowrap}
+.acc-more{display:block;max-width:26em;font-size:.98rem;line-height:1.35;opacity:0;max-height:0;transition:opacity .3s ease}
+.acc-panel:has(input:checked) .acc-more{opacity:1;max-height:8em;margin-top:4px;transition-delay:.15s}
+.acc-panel:has(input:focus-visible){outline:3px solid #1E3FE0;outline-offset:3px}
+
+/* Wide screens: the panels sit side by side and the closed names turn sideways. */
+@media (min-width:760px){
+  .acc{flex-direction:row;height:min(68vh,540px)}
+  .acc-panel{flex:1 1 0;min-width:0;height:auto}
+  .acc-panel:has(input:checked){flex-grow:var(--acc-open);height:auto}
+  .acc-text{left:18px;right:auto;bottom:18px;width:max-content;transform-origin:0 100%;transform:translateX(1.4em) rotate(-90deg);transition:transform var(--acc-speed) cubic-bezier(.23,1,.32,1)}
+  .acc-panel:has(input:checked) .acc-text{transform:none;width:auto;right:18px}
+  .acc-more{white-space:normal}
+}
+/* A mouse: the panel under the pointer opens. A click keeps it open. */
+@media (min-width:760px) and (hover:hover) and (pointer:fine){
+  .acc:has(.acc-panel:hover) .acc-panel{flex-grow:1}
+  .acc:has(.acc-panel:hover) .acc-panel .acc-text{transform:translateX(1.4em) rotate(-90deg);width:max-content;right:auto}
+  .acc:has(.acc-panel:hover) .acc-panel .acc-more{opacity:0;max-height:0;margin-top:0;transition-delay:0s}
+  .acc:has(.acc-panel:hover) .acc-panel:hover{flex-grow:var(--acc-open)}
+  .acc:has(.acc-panel:hover) .acc-panel:hover .acc-text{transform:none;width:auto;right:18px}
+  .acc:has(.acc-panel:hover) .acc-panel:hover .acc-more{opacity:1;max-height:8em;margin-top:4px;transition-delay:.15s}
+}
+@media (prefers-reduced-motion:reduce){
+  .acc-panel,.acc-text,.acc-more{transition:none !important}
+}
+/* Old browsers that do not know :has() get every panel open, stacked. Nothing is hidden. */
+@supports not selector(:has(a)){
+  .acc{flex-direction:column;height:auto}
+  .acc-panel{flex:none;height:220px}
+  .acc-text{transform:none;width:auto;right:16px}
+  .acc-more{opacity:1;max-height:none;margin-top:4px}
+}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Image accordion</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+  <div class="intro">
+    <p class="kicker">Demo Lawn Care</p>
+    <h1 id="acc-title">What we do</h1>
+    <p>Tap or point at a photo. It opens and the others squeeze to make room.</p>
+  </div>
+
+  <!-- EFFECT HTML START: image-accordion -->
+  <fieldset class="acc" aria-labelledby="acc-title">
+    <label class="acc-panel">
+      <input type="radio" name="acc-services" checked>
+      <img src="images/service-1-mow.svg" alt="A red mower on a lawn cut in stripes." width="900" height="1200">
+      <span class="acc-text"><span class="acc-name">Mowing</span><span class="acc-more">Every week or every two weeks. Edges and cleanup included.</span></span>
+    </label>
+    <label class="acc-panel">
+      <input type="radio" name="acc-services">
+      <img src="images/service-2-hedge.svg" alt="Three round, trimmed hedges." width="900" height="1200">
+      <span class="acc-text"><span class="acc-name">Hedges</span><span class="acc-more">Trimmed and shaped. We haul off the cuttings.</span></span>
+    </label>
+    <label class="acc-panel">
+      <input type="radio" name="acc-services">
+      <img src="images/service-3-flower.svg" alt="A bed full of tall flowers." width="900" height="1200">
+      <span class="acc-text"><span class="acc-name">Flower beds</span><span class="acc-more">Planted, weeded and mulched each season.</span></span>
+    </label>
+    <label class="acc-panel">
+      <input type="radio" name="acc-services">
+      <img src="images/service-4-leaf.svg" alt="Leaf piles under an orange tree." width="900" height="1200">
+      <span class="acc-text"><span class="acc-name">Cleanups</span><span class="acc-more">Leaves, branches and storm mess, gone in a day.</span></span>
+    </label>
+    <label class="acc-panel">
+      <input type="radio" name="acc-services">
+      <img src="images/service-5-water.svg" alt="Two sprinklers watering a lawn at dusk." width="900" height="1200">
+      <span class="acc-text"><span class="acc-name">Sprinklers</span><span class="acc-more">Checked and fixed so every corner gets water.</span></span>
+    </label>
+  </fieldset>
+  <!-- EFFECT HTML END -->
+
+  <div class="demo-note">
+    <p><b>What to check.</b> On a laptop, point at each photo, then click one and move the mouse away. On a phone, tap each row. With a keyboard, press Tab to reach the photos, then use the arrow keys.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>On a real site the prices, hours and address go here.</p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: particle portrait</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#0F0E0C;--brand-text:#1E3FE0}
+.hero{display:grid;gap:24px;padding:32px 0 8px;align-items:center}
+.hero .pp{max-width:420px;width:100%;justify-self:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:48px;padding:56px 0 24px}}
+
+/* EFFECT CSS START: particle-portrait */
+.pp{
+  --pp-dot:#0F0E0C;            /* the dots */
+  --pp-bg:#E9F4F7;             /* behind the dots */
+  --pp-shape:4 / 5;            /* the script sets this from the data file */
+  position:relative;margin:0;border-radius:16px;overflow:hidden;
+  aspect-ratio:var(--pp-shape);
+  background:var(--pp-bg);
+  touch-action:pan-y;          /* a finger can still scroll the page up and down */
+}
+.pp-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pp-canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+/* The script adds .pp-live once the dots are ready. Until then, and with no script, the real photo shows. */
+.pp-live .pp-photo{opacity:0}
+.pp-live .pp-canvas{display:block}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Particle portrait</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="kicker">Demo Mercado</p>
+      <h1 id="hero-title">Meet Rosa, the owner.</h1>
+      <p>The dots fly in and make the picture. Move the mouse through them, or drag a finger across, and they scatter and come back.</p>
+      <a class="btn" href="tel:+15555550103">Call (555) 555-0103</a>
+    </div>
+
+    <!-- EFFECT HTML START: particle-portrait -->
+    <figure class="pp">
+      <img class="pp-photo" src="images/owner-back.svg" width="1200" height="1500"
+           alt="The owner smiling in her shop, with jars and plants on the shelves behind her.">
+      <canvas class="pp-canvas" aria-hidden="true"></canvas>
+    </figure>
+    <!-- EFFECT HTML END -->
+  </section>
+
+  <div class="demo-note">
+    <p><b>What to check.</b> The dots gather into the picture one time. On a laptop, move the mouse through the face. On a phone, tap it or drag a finger sideways, and check that a finger can still scroll the page. With motion turned off on the device, the dots sit still. With the data file missing, the real photo shows.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>On a real site the story, hours and address go here.</p>
+    <p style="height:50vh"></p>
+  </div>
+</main>
+
+<!-- EFFECT DATA: the file from the dot maker. Load it before the effect's script. -->
+<script src="portrait-data.js"></script>
+<script>
+// EFFECT JS START: particle-portrait
+(function () {
+  var NAME = "portrait";        // the data file fills window.FX_DATA.portrait
+  var LOOK = {
+    floor: 0.12,                // cells weaker than this get no dot
+    reach: 80,                  // how close the pointer has to be, in pixels
+    push: 2.4,                  // how hard the pointer pushes the dots away
+    spring: 0.06,               // how fast a dot goes home. Higher is snappier.
+    drag: 0.82,                 // lower settles sooner
+    gather: true                // the dots fly in the first time the picture is on screen
+  };
+
+  var root = document.querySelector(".pp");
+  var data = window.FX_DATA && window.FX_DATA[NAME];
+  if (!root || !data || !data.frames || !data.frames.length) { return; }   // no data: the real photo stays
+  var canvas = root.querySelector(".pp-canvas");
+  var pen = canvas.getContext && canvas.getContext("2d");
+  if (!pen) { return; }
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var dots = [], W = 1, H = 1, cell = 1, scale = 1, frame = 0, color = "#000", waiting = false;
+  var pointer = { x: 0, y: 0, on: false };
+
+  function make() {
+    var cells = data.frames[0];
+    dots = [];
+    for (var r = 0; r < data.rows; r++) {
+      for (var c = 0; c < data.cols; c++) {
+        var v = parseInt(cells.charAt(r * data.cols + c), 36) / 35;
+        if (!(v > LOOK.floor)) { continue; }
+        dots.push({ hx: (c + 0.5) / data.cols, hy: (r + 0.5) / data.rows, x: 0, y: 0, vx: 0, vy: 0, size: 0.25 + 0.75 * v });
+      }
+    }
+  }
+  function fit() {
+    var box = root.getBoundingClientRect();
+    scale = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, Math.round(box.width * scale));
+    H = Math.max(1, Math.round(box.height * scale));
+    canvas.width = W; canvas.height = H;
+    cell = W / data.cols;
+    color = window.getComputedStyle(root).getPropertyValue("--pp-dot").trim() || "#000";
+    for (var i = 0; i < dots.length; i++) { dots[i].x = dots[i].hx * W; dots[i].y = dots[i].hy * H; dots[i].vx = 0; dots[i].vy = 0; }
+    if (!waiting) { paint(); }
+  }
+  function paint() {
+    pen.clearRect(0, 0, W, H);
+    pen.fillStyle = color;
+    pen.beginPath();
+    for (var i = 0; i < dots.length; i++) {
+      var d = dots[i], radius = cell * 0.5 * d.size;
+      pen.moveTo(d.x + radius, d.y);
+      pen.arc(d.x, d.y, radius, 0, 6.2832);
+    }
+    pen.fill();
+  }
+  function step() {
+    frame = 0;
+    var busy = false, reach = LOOK.reach * scale, reach2 = reach * reach;
+    for (var i = 0; i < dots.length; i++) {
+      var d = dots[i], homeX = d.hx * W, homeY = d.hy * H;
+      var ax = (homeX - d.x) * LOOK.spring, ay = (homeY - d.y) * LOOK.spring;
+      if (pointer.on) {
+        var dx = d.x - pointer.x, dy = d.y - pointer.y, q = dx * dx + dy * dy;
+        if (q < reach2) {
+          var far = Math.sqrt(q) || 1, force = (1 - far / reach) * LOOK.push * scale;
+          ax += dx / far * force; ay += dy / far * force;
+        }
+      }
+      d.vx = (d.vx + ax) * LOOK.drag; d.vy = (d.vy + ay) * LOOK.drag;
+      d.x += d.vx; d.y += d.vy;
+      if (!busy && (Math.abs(d.vx) + Math.abs(d.vy) > 0.08 || Math.abs(homeX - d.x) + Math.abs(homeY - d.y) > 0.6)) { busy = true; }
+    }
+    paint();
+    if (busy || pointer.on) { frame = window.requestAnimationFrame(step); }
+  }
+  function ask() { if (!frame) { frame = window.requestAnimationFrame(step); } }
+  function scatter() {
+    var far = Math.max(W, H);
+    for (var i = 0; i < dots.length; i++) {
+      var angle = Math.random() * 6.2832, out = (0.35 + Math.random() * 0.8) * far;
+      dots[i].x = dots[i].hx * W + Math.cos(angle) * out;
+      dots[i].y = dots[i].hy * H + Math.sin(angle) * out;
+    }
+  }
+  function aim(e) {
+    var box = canvas.getBoundingClientRect();
+    pointer.x = (e.clientX - box.left) * scale;
+    pointer.y = (e.clientY - box.top) * scale;
+    pointer.on = true;
+    ask();
+  }
+  function letGo() { pointer.on = false; ask(); }
+
+  root.style.setProperty("--pp-shape", data.cols + " / " + data.rows);
+  make();
+  waiting = LOOK.gather && !calm.matches && "IntersectionObserver" in window;
+  fit();
+  root.classList.add("pp-live");
+  window.addEventListener("resize", fit);
+
+  if (calm.matches) { return; }             // less motion: the dots are drawn once and sit still
+
+  if (waiting) {
+    var watch = new IntersectionObserver(function (seen) {
+      if (!seen[0].isIntersecting) { return; }
+      watch.disconnect();
+      waiting = false;
+      scatter();
+      ask();
+    }, { threshold: 0.25 });
+    watch.observe(root);
+  }
+  canvas.addEventListener("pointermove", aim);
+  canvas.addEventListener("pointerdown", aim);
+  ["pointerleave", "pointerup", "pointercancel"].forEach(function (type) {
+    canvas.addEventListener(type, function (e) {
+      if (type === "pointerup" && e.pointerType === "mouse") { return; }   // a mouse keeps pushing until it leaves
+      letGo();
+    });
+  });
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

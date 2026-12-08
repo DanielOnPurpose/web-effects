@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: ASCII animation</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#0F0E0C;--brand-text:#1E3FE0}
+.hero{display:grid;gap:24px;padding:32px 0 8px;align-items:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding:56px 0 24px}}
+
+/* EFFECT CSS START: ascii-animation */
+.asc{
+  --asc-ink:#EFE9D9;           /* the letters */
+  --asc-bg:#0F0E0C;            /* behind them */
+  position:relative;margin:0;border-radius:16px;overflow:hidden;
+  background:var(--asc-bg);color:var(--asc-ink);
+}
+.asc-photo{display:block;width:100%;height:auto}
+.asc-screen{
+  display:none;margin:0;padding:0;overflow:hidden;cursor:pointer;
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:8px;               /* the script sets the real size so every letter fits */
+  line-height:1.2;letter-spacing:0;white-space:pre;text-align:left;
+  user-select:none;-webkit-user-select:none;
+}
+.asc-bar{display:none;justify-content:flex-end;padding:8px 10px}
+.asc-again{
+  min-height:44px;padding:0 16px;border-radius:9px;border:2px solid currentColor;
+  background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;
+}
+.asc-again:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+/* The script adds .asc-live once the letters are ready. Until then, and with no script, the real photo shows. */
+.asc-live .asc-photo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.asc-live .asc-screen{display:block}
+.asc-live .asc-bar{display:flex}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>ASCII animation</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main class="demo-wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="kicker">Demo Paletas</p>
+      <h1 id="hero-title">Look for the pinwheel.</h1>
+      <p>A short video, drawn with letters. It plays one time when you get to it. Point at it, tap it or press the button to play it again.</p>
+      <a class="btn" href="tel:+15555550104">Call (555) 555-0104</a>
+    </div>
+
+    <!-- EFFECT HTML START: ascii-animation -->
+    <figure class="asc">
+      <img class="asc-photo" src="images/pinwheel.svg" width="800" height="450"
+           alt="A paper pinwheel on a stick, spinning.">
+      <pre class="asc-screen" aria-hidden="true"></pre>
+      <figcaption class="asc-bar"><button type="button" class="asc-again">Play it again</button></figcaption>
+    </figure>
+    <!-- EFFECT HTML END -->
+  </section>
+
+  <div class="demo-note">
+    <p><b>What to check.</b> The letters play one time and stop. Point at them, tap them or press the button and they play again. Make the window narrow. The letters shrink so the picture still fits. With motion turned off on the device, nothing plays until the button is pressed. With the data file missing, the real photo shows.</p>
+  </div>
+  <div class="demo-filler">
+    <h2>The rest of the page</h2>
+    <p>On a real site the flavors, prices, hours and address go here.</p>
+    <p style="height:50vh"></p>
+  </div>
+</main>
+
+<!-- EFFECT DATA: the file from the dot maker. Load it before the effect's script. -->
+<script src="ascii-data.js"></script>
+<script>
+// EFFECT JS START: ascii-animation
+(function () {
+  var NAME = "ascii";           // the data file fills window.FX_DATA.ascii
+  var RAMP = " .:-=+*#%@";      // from the dimmest letter to the brightest
+  var SPEED = 12;               // pictures each second
+  var TIMES = 2;                // how many times it runs before it stops
+
+  var root = document.querySelector(".asc");
+  var data = window.FX_DATA && window.FX_DATA[NAME];
+  if (!root || !data || !data.frames || !data.frames.length) { return; }   // no data: the real photo stays
+  var screen = root.querySelector(".asc-screen");
+  var again = root.querySelector(".asc-again");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var playing = false, wide = 0.6;
+
+  var pages = data.frames.map(function (cells) {
+    var text = "";
+    for (var r = 0; r < data.rows; r++) {
+      for (var c = 0; c < data.cols; c++) {
+        var v = parseInt(cells.charAt(r * data.cols + c), 36) / 35;
+        text += RAMP.charAt(Math.round(v * (RAMP.length - 1)));
+      }
+      if (r < data.rows - 1) { text += "\n"; }
+    }
+    return text;
+  });
+
+  // How wide one letter is in this font, compared with its height.
+  function measure() {
+    var probe = document.createElement("span");
+    probe.textContent = "0000000000";
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font-size:100px;letter-spacing:0;font-family:" +
+      window.getComputedStyle(screen).fontFamily;
+    document.body.appendChild(probe);
+    var width = probe.getBoundingClientRect().width / 1000;
+    document.body.removeChild(probe);
+    return width > 0 ? width : 0.6;
+  }
+  function fit() { screen.style.fontSize = (root.clientWidth / (data.cols * wide)).toFixed(3) + "px"; }
+  function show(i) { screen.textContent = pages[i]; }
+  function play() {
+    if (playing || pages.length < 2) { return; }
+    playing = true;
+    var start = 0;
+    function tick(now) {
+      if (!start) { start = now; }
+      var n = Math.floor((now - start) / 1000 * SPEED);
+      if (n >= pages.length * TIMES) { show(0); playing = false; return; }
+      show(n % pages.length);
+      window.requestAnimationFrame(tick);
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  root.classList.add("asc-live");
+  wide = measure();
+  fit();
+  show(0);
+  window.addEventListener("resize", fit);
+  if (pages.length < 2) { again.hidden = true; return; }      // one picture: nothing to play
+
+  again.addEventListener("click", play);                      // the button always works, even with less motion
+  screen.addEventListener("click", play);
+  if (calm.matches) { return; }
+  screen.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { play(); } });
+  if ("IntersectionObserver" in window) {
+    var watch = new IntersectionObserver(function (seen) {
+      if (seen[0].isIntersecting) { watch.disconnect(); play(); }
+    }, { threshold: 0.5 });
+    watch.observe(root);
+  }
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>

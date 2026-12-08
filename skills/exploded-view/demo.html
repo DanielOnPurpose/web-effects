@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: exploded view</title>
+<style>
+/* DEMO PAGE ONLY. Not part of the effect. Do not copy this block into a real site. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.55;color:#0F0E0C;background:#fff}
+img{max-width:100%}
+h1,h2,h3{line-height:1.08;margin:0 0 .45em;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,7vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5vw,2.4rem)}
+p{margin:0 0 1em}
+a{color:inherit}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:44px;padding:10px 20px;background:#EFE9D9;color:#0F0E0C;font-size:.95rem}
+.demo-bar b{color:#1E3FE0}
+.demo-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-note{margin:28px 0;padding:16px 18px;border-radius:14px;background:#EFE9D9}
+.demo-note p:last-child{margin-bottom:0}
+.demo-filler{padding:56px 0}
+.demo-filler p{max-width:38em}
+.kicker{margin:0 0 10px;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-text,#1E3FE0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--brand,#0F0E0C);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #1E3FE0;outline-offset:3px}
+</style>
+<style>
+/* Demo page layout. Not part of the effect. */
+body{--brand:#A8452E;--brand-text:#8A3622}
+.intro{padding-top:40px;padding-bottom:24px}
+.xv{background:#FFF6E6;color:#2B1B12}
+
+/* EFFECT CSS START: exploded-view */
+.xv{
+  --p:1;                               /* 0 is closed, 1 is pulled apart. The script sets it. */
+  --row:clamp(84px,15vh,132px);        /* height of one part when pulled apart */
+  --tight:calc(var(--row) * .2);       /* space each part takes when closed */
+  --xv-scroll:150vh;                   /* how long the scroll lasts */
+}
+.xv-stage{display:grid;justify-items:center;align-content:center;gap:10px;padding:28px 20px;overflow:hidden}
+.xv-title{margin:0;text-align:center}
+.xv-stack{
+  --mid:2;                             /* (number of parts - 1) / 2. Five parts gives 2. */
+  list-style:none;margin:0;padding:0;width:min(100%,680px);
+}
+.xv-part{
+  position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:14px;
+  height:var(--row);
+  z-index:calc(20 - var(--i));
+  transform:translateY(calc((1 - var(--p)) * (var(--mid) - var(--i)) * (var(--row) - var(--tight))));
+}
+/* Each part knows its place in the stack. Six is the most. */
+.xv-part:nth-child(1){--i:0} .xv-part:nth-child(2){--i:1} .xv-part:nth-child(3){--i:2}
+.xv-part:nth-child(4){--i:3} .xv-part:nth-child(5){--i:4} .xv-part:nth-child(6){--i:5}
+.xv-part img{
+  display:block;width:100%;height:calc(var(--row) * .94);object-fit:contain;
+  transform:translateX(calc((1 - var(--p)) * 45.5%));   /* closed: the parts sit in the middle of the page */
+}
+.xv-label{
+  margin:0;font-size:.95rem;line-height:1.3;
+  opacity:clamp(0,calc((var(--p) - .5) * 3),1);
+  transform:translateX(calc((1 - var(--p)) * 24px));
+}
+.xv-label b{display:block;font-size:1.08rem}
+.xv-label::before{content:"";display:block;width:32px;height:2px;margin-bottom:6px;background:currentColor;opacity:.45}
+.xv-hint{margin:0;font-size:.85rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:clamp(0,calc(1 - var(--p) * 4),1)}
+
+/* The script adds .xv-live when motion is OK. Without it the parts just sit pulled apart, with labels. */
+.xv-live{height:calc(100vh + var(--xv-scroll))}
+.xv-live .xv-stage{position:sticky;top:0;height:100vh}
+.xv:not(.xv-live) .xv-hint{display:none}
+@supports (height:1svh){
+  .xv{--row:clamp(84px,15svh,132px)}
+  .xv-live{height:calc(100svh + var(--xv-scroll))}
+  .xv-live .xv-stage{height:100svh}
+}
+@media (min-width:760px){
+  .xv-part{gap:28px}
+  .xv-label{font-size:1.05rem}
+  .xv-label b{font-size:1.25rem}
+}
+/* EFFECT CSS END */
+</style>
+</head>
+<body>
+<div class="demo-bar"><span><b>Exploded view</b> demo</span><span>Sample art. Made-up business and phone number.</span></div>
+<main>
+  <div class="demo-wrap intro">
+    <p class="kicker">Demo Tortas</p>
+    <h1>One torta. Five things done right.</h1>
+    <p>Scroll down. The torta pulls apart and each part gets its name.</p>
+  </div>
+
+  <!-- EFFECT HTML START: exploded-view -->
+  <section class="xv" aria-labelledby="xv-title">
+    <div class="xv-stage">
+      <h2 class="xv-title" id="xv-title">What goes in it</h2>
+      <ol class="xv-stack">
+        <li class="xv-part">
+          <img src="images/torta-1-top-bread.svg" alt="Top half of a telera roll." width="800" height="240">
+          <p class="xv-label"><b>Telera bread</b>Toasted on the grill.</p>
+        </li>
+        <li class="xv-part">
+          <img src="images/torta-2-avocado.svg" alt="Six slices of avocado." width="800" height="110">
+          <p class="xv-label"><b>Avocado</b>Sliced when you order.</p>
+        </li>
+        <li class="xv-part">
+          <img src="images/torta-3-tomato.svg" alt="Four slices of tomato." width="800" height="104">
+          <p class="xv-label"><b>Tomato</b>Thick slices.</p>
+        </li>
+        <li class="xv-part">
+          <img src="images/torta-4-milanesa.svg" alt="A breaded milanesa cutlet." width="800" height="140">
+          <p class="xv-label"><b>Milanesa</b>Breaded and fried.</p>
+        </li>
+        <li class="xv-part">
+          <img src="images/torta-5-bottom-bread.svg" alt="Bottom half of the roll, spread with beans." width="800" height="170">
+          <p class="xv-label"><b>Beans</b>Spread on the bottom bread.</p>
+        </li>
+      </ol>
+      <p class="xv-hint" aria-hidden="true">Keep scrolling</p>
+    </div>
+  </section>
+  <!-- EFFECT HTML END -->
+
+  <div class="demo-wrap">
+    <div class="demo-note">
+      <p><b>What to check.</b> Scroll down and back up. The parts open and close with your scroll, and the labels show only when the parts are apart. The page keeps going after the last part. With motion turned off on the device, the parts sit open with their labels and nothing sticks.</p>
+    </div>
+    <div class="demo-filler">
+      <h2>The rest of the page</h2>
+      <p>On a real site the menu, prices, hours and address go here.</p>
+      <p style="height:50vh"></p>
+    </div>
+  </div>
+</main>
+
+<script>
+// EFFECT JS START: exploded-view
+(function () {
+  var sections = document.querySelectorAll(".xv");
+  if (!sections.length) { return; }
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var waiting = false;
+
+  function update() {
+    waiting = false;
+    sections.forEach(function (xv) {
+      if (!xv.classList.contains("xv-live")) { return; }
+      var box = xv.getBoundingClientRect();
+      var room = xv.offsetHeight - window.innerHeight;
+      var t = room > 0 ? -box.top / room : 1;
+      t = Math.max(0, Math.min(1, t / 0.8));       // fully open for the last fifth of the scroll
+      var eased = t * t * (3 - 2 * t);
+      xv.style.setProperty("--p", eased.toFixed(4));
+    });
+  }
+  function ask() {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(update); }
+  }
+  function setMode() {
+    sections.forEach(function (xv) {
+      if (calm.matches) {
+        xv.classList.remove("xv-live");
+        xv.style.setProperty("--p", "1");
+      } else {
+        xv.classList.add("xv-live");
+      }
+    });
+    update();   // right away, so the parts never flash open on load
+  }
+
+  setMode();
+  if (calm.addEventListener) { calm.addEventListener("change", setMode); }
+  window.addEventListener("scroll", ask, { passive: true });
+  window.addEventListener("resize", ask);
+})();
+// EFFECT JS END
+</script>
+</body>
+</html>
